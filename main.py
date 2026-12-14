@@ -47,7 +47,8 @@ def battery_main() -> int:
     payload = battery_bytes()
     verdict = battery_checked(payload)
     battery_deliver(payload)
-    sys.stdout.write(verdict + "\n")
+    # Display newline only; the dying verdict itself stays verbatim.
+    sys.stdout.write(verdict.rstrip("\n") + "\n")
     return 0
 
 
