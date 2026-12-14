@@ -1,57 +1,55 @@
-"""Dying for Directions Home: phone battery at 3% entry.
+"""Three percent left, and the battery has opinions about your day.
 
-Prints the verdict; when MAKEFUN_OUTPUT_DIR is set, byte-copies the
-committed entry.txt there exactly as written. Gate: 1-200 chars,
-and the line itself stays within the brief's 25 words.
+Its verdict is committed in entry.txt. Running this file prints the
+verdict; with MAKEFUN_OUTPUT_DIR set, the grader folder receives the
+same bytes, so the judged line matches the repository exactly.
 """
 
 import os
 import sys
 from pathlib import Path
 
-ENTRY_NAME = "entry.txt"
-MAX_CHARS = 200
-MAX_WORDS = 25
+# Gate: 200 characters, and the brief caps the verdict at 25 words.
+BATTERY_CHAR_CAP = 200
+BATTERY_WORD_CAP = 25
+BATTERY_FILE = "entry.txt"
 
 
-def load_entry(folder: Path) -> bytes:
-    """Return the raw bytes of the committed verdict."""
-    return (folder / ENTRY_NAME).read_bytes()
+def battery_bytes() -> bytes:
+    """Read the battery's verdict from beside this script."""
+    battery_home = Path(__file__).resolve().parent
+    return (battery_home / BATTERY_FILE).read_bytes()
 
 
-def check_gate(raw: bytes) -> str:
-    """Decode the verdict; confirm char and word gates both hold."""
-    text = raw.decode("utf-8")
-    if not text.strip():
-        raise ValueError("entry.txt is blank")
-    if len(text) > MAX_CHARS:
-        raise ValueError(f"entry.txt is {len(text)} chars, over {MAX_CHARS}")
-    if len(text.split()) > MAX_WORDS:
-        raise ValueError(f"entry.txt is over {MAX_WORDS} words")
-    return text
+def battery_checked(raw_bytes: bytes) -> str:
+    """Check the verdict against both the char and word caps."""
+    verdict = raw_bytes.decode("utf-8")
+    if verdict.strip() == "":
+        raise ValueError("battery verdict file is empty")
+    if len(verdict) > BATTERY_CHAR_CAP:
+        raise ValueError(f"verdict runs {len(verdict)} chars")
+    if len(verdict.split()) > BATTERY_WORD_CAP:
+        raise ValueError("verdict uses more than 25 words")
+    return verdict
 
 
-def write_output(raw: bytes) -> Path | None:
-    """Byte-copy the verdict into MAKEFUN_OUTPUT_DIR when it is set."""
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
-    if not output_dir:
-        return None
-    destination = Path(output_dir) / ENTRY_NAME
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(raw)
-    return destination
+def battery_deliver(raw_bytes: bytes) -> None:
+    """Write the untouched verdict into the output folder if named."""
+    judge_output = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
+    if judge_output:
+        final_rest = Path(judge_output) / BATTERY_FILE
+        final_rest.parent.mkdir(parents=True, exist_ok=True)
+        final_rest.write_bytes(raw_bytes)
 
 
-def main() -> int:
-    folder = Path(__file__).resolve().parent
-    raw = load_entry(folder)
-    text = check_gate(raw)
-    write_output(raw)
-    sys.stdout.write(text)
-    if not text.endswith("\n"):
-        sys.stdout.write("\n")
+def battery_main() -> int:
+    """Validate, deliver, and speak the battery's last words."""
+    payload = battery_bytes()
+    verdict = battery_checked(payload)
+    battery_deliver(payload)
+    sys.stdout.write(verdict + "\n")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(battery_main())
